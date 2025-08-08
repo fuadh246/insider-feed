@@ -1,0 +1,12 @@
+__pycache__/
+.env
+*.pyc
+.DS_Store
+
+*.ipynb
+*.ipynb_checkpoints
+*.csv
+*.tsv
+
+plan.md
+data/
