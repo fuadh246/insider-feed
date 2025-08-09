@@ -17,8 +17,28 @@ dependencies:
   - setuptools=78.1.1=py311hca03da5_0
   - sqlite=3.50.2=h79febb2_1
   - tk=8.6.14=h6ba3021_1
-  - tzdata=2025b=h04d1e81_0
   - wheel=0.45.1=py311hca03da5_0
   - xz=5.6.4=h80987f9_1
   - zlib=1.2.13=h18a0788_1
+  - pip:
+      - beautifulsoup4==4.13.4
+      - bs4==0.0.2
+      - certifi==2025.8.3
+      - charset-normalizer==3.4.2
+      - finnhub-python==2.4.24
+      - idna==3.10
+      - load-dotenv==0.1.0
+      - lxml==6.0.0
+      - numpy==2.3.2
+      - pandas==2.3.1
+      - python-dateutil==2.9.0.post0
+      - python-dotenv==1.1.1
+      - pytz==2025.2
+      - requests==2.32.4
+      - six==1.17.0
+      - soupsieve==2.7
+      - tqdm==4.67.1
+      - typing-extensions==4.14.1
+      - tzdata==2025.2
+      - urllib3==2.5.0
 prefix: /opt/anaconda3/envs/insider_feed

@@ -9,4 +9,6 @@ __pycache__/
 *.tsv
 
 plan.md
-data/
+data/*
+.vscode
+logs/*
