@@ -25,7 +25,9 @@ HEADERS = {
 }
 # logging
 def setup_logger(date_str: str):
-    log_file = BASE_PATH / "logs"/ f"{date_str}_form4_scraper.log"
+    log_dir = BASE_PATH / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)  # Ensure logs directory exists
+    log_file = log_dir / f"{date_str}_form4_scraper.log"
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(message)s",
