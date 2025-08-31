@@ -44,9 +44,10 @@ def setup_db_logger(date_str: str):
     log_file = log_dir_db / f"db.log"
     db_logger = logging.getLogger(f"db_logger_{date_str}")
     db_logger.setLevel(logging.INFO)
-    fh = logging.FileHandler(log_file)
-    fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
-    db_logger.addHandler(fh)
+    if not db_logger.handlers:
+        fh = logging.FileHandler(log_file)
+        fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+        db_logger.addHandler(fh)
     db_logger.propagate = False
     return db_logger
 
