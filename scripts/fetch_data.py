@@ -180,6 +180,12 @@ def fetch_form4_to_df(file_path,logger):
     nd_table = root.find("nonDerivativeTable")
     if nd_table is not None:
         for nd_trans in nd_table.findall("nonDerivativeTransaction"):
+            # Extract and sanitize transaction_date
+            raw_date = nd_trans.findtext("transactionDate/value")
+            if raw_date:
+                transaction_date = raw_date[:10]  # Keep only YYYY-MM-DD
+            else:
+                transaction_date = None
             row = {
                 "issuer_name": issuer_name,
                 "issuer_cik": issuer_cik,
@@ -187,7 +193,7 @@ def fetch_form4_to_df(file_path,logger):
                 "owner_cik": owner_cik,
                 "owner_name": owner_name,
                 "security_title": nd_trans.findtext("securityTitle/value"),
-                "transaction_date": nd_trans.findtext("transactionDate/value"),
+                "transaction_date": transaction_date,
                 "transaction_code": nd_trans.findtext("transactionCoding/transactionCode"),
                 "transaction_shares": nd_trans.findtext("transactionAmounts/transactionShares/value"),
                 "transaction_price_per_share": nd_trans.findtext("transactionAmounts/transactionPricePerShare/value"),
@@ -213,7 +219,7 @@ def store_trades_to_db(trades_df, logger, table_name="filling_table", if_exists=
 
 
 def main():
-    date = '20250804'
+    date = '20250806'
     logger = setup_logger(date)
     logger.info(f"Starting Form 4 scraper for {date}")
     db_logger = setup_db_logger(date)
@@ -241,7 +247,6 @@ def main():
 
         time.sleep(0.25)
 
-
     trades = pd.concat(trades_list, ignore_index=True)
     stored = store_trades_to_db(trades, logger=logger, table_name="filling_table", if_exists="append")
     if stored:
@@ -252,7 +257,19 @@ def main():
         output_path = os.path.join(DATA_TRADE_DIR, f"{date}_trades.csv")
         trades.to_csv(output_path, index=False)
         logger.info(f"Saved trades data to {output_path} due to DB storage failure.")
+    # Cleanup: remove form4s_{date}.csv from temp folder
+    temp_form4s_path = os.path.join(DATA_TEMP_DIR, f"form4s_{date}.csv")
+
+    try:
+        if os.path.exists(temp_form4s_path):
+            os.remove(temp_form4s_path)
+            logger.info(f"Removed temp file: {temp_form4s_path}")
+    except Exception as e:
+        logger.warning(f"Failed to remove temp file {temp_form4s_path}: {e}")
+
     logger.info("Form 4 scraper finished successfully.")
+
+
 
 if __name__ == "__main__":
     main()
