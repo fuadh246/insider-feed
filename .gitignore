@@ -12,3 +12,4 @@ plan.md
 data/*
 .vscode
 logs/*
+.idea
