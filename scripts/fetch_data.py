@@ -243,7 +243,7 @@ def main():
 
 
     trades = pd.concat(trades_list, ignore_index=True)
-    stored = store_trades_to_db(trades, table_name="filling_table", if_exists="append", logger=logger)
+    stored = store_trades_to_db(trades, logger=logger, table_name="filling_table", if_exists="append")
     if stored:
         db_logger.info("Trades data stored successfully.")
         db_logger.info(f"Stored {len(trades)} records to filling_table.")
