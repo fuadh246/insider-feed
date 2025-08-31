@@ -8,10 +8,10 @@ from tqdm import tqdm
 from pathlib import Path
 from dotenv import load_dotenv
 import xml.etree.ElementTree as ET
+from utils.db import get_postgres_engine as db
 load_dotenv()
 
-
-BASE_PATH = Path(os.getcwd())
+BASE_PATH = Path(os.getcwd()).parent
 DATA_TEMP_DIR = BASE_PATH / "data" / "temp"
 DATA_TRADE_DIR = BASE_PATH / "data" / "trades_data"
 LOG_FILE = BASE_PATH / "logs"
@@ -83,9 +83,6 @@ def extract_table_from_idx(file_path,logger):
     data = data[data['form_type']=="4"]
     logger.info(f"Extracted {len(data)} form 4 records from idx file")
     return data
-
-
-
 
 def get_form_feed_daily_and_extract_form4(date_str: str,logger):
     """
@@ -189,6 +186,14 @@ def fetch_form4_to_df(file_path,logger):
     return pd.DataFrame(rows)
 
 
+def store_trades_to_db(trades_df,logger,table_name="filling_table",if_exists="append"):
+    engine = db()
+    trades_df.to_sql(table_name, engine, if_exists=if_exists, index=False)
+    engine.dispose()
+    logger.info(f"Stored {len(trades_df)} records to database table {table_name}")
+    logger.info("Database connection closed.")
+
+
 
 def main():
     date = '20250804'
@@ -220,6 +225,7 @@ def main():
     trades = pd.concat(trades_list, ignore_index=True)
     output_path = os.path.join(DATA_TRADE_DIR, f"{date}_trades.csv")
     trades.to_csv(output_path, index=False)
+    store_trades_to_db(trades,table_name="filling_table",if_exists="append",logger=logger)
     logger.info(f"Saved trades data to {output_path}")
     logger.info("Form 4 scraper finished successfully.")
 
