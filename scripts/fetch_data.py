@@ -8,10 +8,10 @@ from tqdm import tqdm
 from pathlib import Path
 from dotenv import load_dotenv
 import xml.etree.ElementTree as ET
+from utils.db import get_postgres_engine as db
 load_dotenv()
 
-
-BASE_PATH = Path(os.getcwd())
+BASE_PATH = Path(os.getcwd()).parent
 DATA_TEMP_DIR = BASE_PATH / "data" / "temp"
 DATA_TRADE_DIR = BASE_PATH / "data" / "trades_data"
 LOG_FILE = BASE_PATH / "logs"
@@ -38,6 +38,19 @@ def setup_logger(date_str: str):
     )
     return logging.getLogger(__name__)
 
+def setup_db_logger(date_str: str):
+    log_dir_db = BASE_PATH / "logs/db_logs"
+    log_dir_db.mkdir(parents=True, exist_ok=True)
+    log_file = log_dir_db / f"db.log"
+    db_logger = logging.getLogger(f"db_logger_{date_str}")
+    db_logger.setLevel(logging.INFO)
+    if not db_logger.handlers:
+        fh = logging.FileHandler(log_file)
+        fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+        db_logger.addHandler(fh)
+    db_logger.propagate = False
+    return db_logger
+
 
 def extract_table_from_idx(file_path,logger):
     
@@ -61,7 +74,6 @@ def extract_table_from_idx(file_path,logger):
     data_lines = lines[sep_idx+1:]
 
     rows = []
-    data = pd.DataFrame()
     for line in data_lines:
         if line.strip() == '':
             continue  
@@ -83,9 +95,6 @@ def extract_table_from_idx(file_path,logger):
     data = data[data['form_type']=="4"]
     logger.info(f"Extracted {len(data)} form 4 records from idx file")
     return data
-
-
-
 
 def get_form_feed_daily_and_extract_form4(date_str: str,logger):
     """
@@ -189,11 +198,26 @@ def fetch_form4_to_df(file_path,logger):
     return pd.DataFrame(rows)
 
 
+def store_trades_to_db(trades_df, logger, table_name="filling_table", if_exists="append"):
+    try:
+        engine = db()
+        trades_df.to_sql(table_name, engine, if_exists=if_exists, index=False)
+        engine.dispose()
+        logger.info(f"Stored {len(trades_df)} records to database table {table_name}")
+        logger.info("Database connection closed.")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to store trades to DB: {e}")
+        return False
+
+
 
 def main():
     date = '20250804'
     logger = setup_logger(date)
     logger.info(f"Starting Form 4 scraper for {date}")
+    db_logger = setup_db_logger(date)
+
     form4s = get_form_feed_daily_and_extract_form4(date,logger=logger)
     if form4s is None:
         logger.error("No form 4 data found.")
@@ -217,10 +241,17 @@ def main():
 
         time.sleep(0.25)
 
+
     trades = pd.concat(trades_list, ignore_index=True)
-    output_path = os.path.join(DATA_TRADE_DIR, f"{date}_trades.csv")
-    trades.to_csv(output_path, index=False)
-    logger.info(f"Saved trades data to {output_path}")
+    stored = store_trades_to_db(trades, logger=logger, table_name="filling_table", if_exists="append")
+    if stored:
+        db_logger.info("Trades data stored successfully.")
+        db_logger.info(f"Stored {len(trades)} records to filling_table.")
+        db_logger.info("Database connection closed.")
+    else:
+        output_path = os.path.join(DATA_TRADE_DIR, f"{date}_trades.csv")
+        trades.to_csv(output_path, index=False)
+        logger.info(f"Saved trades data to {output_path} due to DB storage failure.")
     logger.info("Form 4 scraper finished successfully.")
 
 if __name__ == "__main__":
