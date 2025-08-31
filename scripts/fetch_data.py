@@ -180,6 +180,12 @@ def fetch_form4_to_df(file_path,logger):
     nd_table = root.find("nonDerivativeTable")
     if nd_table is not None:
         for nd_trans in nd_table.findall("nonDerivativeTransaction"):
+            # Extract and sanitize transaction_date
+            raw_date = nd_trans.findtext("transactionDate/value")
+            if raw_date:
+                transaction_date = raw_date[:10]  # Keep only YYYY-MM-DD
+            else:
+                transaction_date = None
             row = {
                 "issuer_name": issuer_name,
                 "issuer_cik": issuer_cik,
@@ -187,7 +193,7 @@ def fetch_form4_to_df(file_path,logger):
                 "owner_cik": owner_cik,
                 "owner_name": owner_name,
                 "security_title": nd_trans.findtext("securityTitle/value"),
-                "transaction_date": nd_trans.findtext("transactionDate/value"),
+                "transaction_date": transaction_date,
                 "transaction_code": nd_trans.findtext("transactionCoding/transactionCode"),
                 "transaction_shares": nd_trans.findtext("transactionAmounts/transactionShares/value"),
                 "transaction_price_per_share": nd_trans.findtext("transactionAmounts/transactionPricePerShare/value"),
@@ -213,7 +219,7 @@ def store_trades_to_db(trades_df, logger, table_name="filling_table", if_exists=
 
 
 def main():
-    date = '20250804'
+    date = '20250805'
     logger = setup_logger(date)
     logger.info(f"Starting Form 4 scraper for {date}")
     db_logger = setup_db_logger(date)
