@@ -1,6 +1,6 @@
 -- SQL DDL to create the filling_table
 -- This table stores information about SEC Form 4 filings
--- Stored them in PostgreSQL stock.filling_table
+-- Stored them in PostgresSQL stock.filling_table
 
 -- undo (danger: deletes the table and data!)
 drop table if exists filling_table cascade;
