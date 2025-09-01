@@ -8,6 +8,7 @@ drop table if exists filling_table cascade;
 create table filling_table
 (
     id                          serial primary key,
+    filed_date                 date,
     issuer_name                 text,
     issuer_cik                  integer,
     issuer_symbol               text,

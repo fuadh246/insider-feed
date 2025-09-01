@@ -187,6 +187,7 @@ def fetch_form4_to_df(file_path,logger):
             else:
                 transaction_date = None
             row = {
+                "filed_date": pd.to_datetime(date),
                 "issuer_name": issuer_name,
                 "issuer_cik": issuer_cik,
                 "issuer_symbol": issuer_symbol,
@@ -219,7 +220,8 @@ def store_trades_to_db(trades_df, logger, table_name="filling_table", if_exists=
 
 
 def main():
-    date = '20250806'
+    global date
+    date = '20250829'
     logger = setup_logger(date)
     logger.info(f"Starting Form 4 scraper for {date}")
     db_logger = setup_db_logger(date)
