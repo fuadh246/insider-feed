@@ -49,16 +49,21 @@ def list(limit):
 
 # ---- Filter ----
 @cli.command()
+@click.option("--filed_date", help="Filter by filed_date (YYYY-MM-DD).")
 @click.option("--issuer", help="Filter by issuer_name (partial match).")
 @click.option("--symbol", help="Filter by issuer_symbol (exact match).")
 @click.option("--after", help="Filter by transaction_date after YYYY-MM-DD.")
 @click.option("--before", help="Filter by transaction_date before YYYY-MM-DD.")
 @click.option("--code", help="Filter by transaction_code.")
 @click.option("--limit", default=20, help="Number of rows to show.")
-def filter(issuer, symbol, after, before, code, limit):
+def filter(filed_date, issuer, symbol, after, before, code, limit):
     """Filter records in filling_table with conditions."""
     query = "SELECT * FROM filling_table WHERE 1=1"
     params = {}
+
+    if filed_date:
+        query += " AND filed_date = :filed_date"
+        params["filed_date"] = filed_date
 
     if issuer:
         query += " AND issuer_name ILIKE :issuer"

@@ -13,6 +13,10 @@ EXAMPLES = [
         "command": "python -m cli.cli list --limit 10"
     },
     {
+        "description": "Filter by filed date",
+        "command": "python -m cli.cli filter --filed_date 2025-08-29"
+    },
+    {
         "description": "Filter by issuer name (partial match)",
         "command": "python -m cli.cli filter --issuer Microsoft"
     },
