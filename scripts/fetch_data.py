@@ -1,14 +1,16 @@
 import os
 import time
 import random
-import logging
 import requests
 import pandas as pd
 from tqdm import tqdm
 from pathlib import Path
+from cli.sms import send_sms
 from dotenv import load_dotenv
 import xml.etree.ElementTree as ET
 from utils.db import get_postgres_engine as db
+from utils.logging import get_logger
+
 load_dotenv()
 
 BASE_PATH = Path(os.getcwd()).parent
@@ -19,41 +21,16 @@ LOG_FILE = BASE_PATH / "logs"
 MAX_RETRIES = 5
 SLEEP_BETWEEN_CALLS = 0.3 
 
-"""We need an header to rq to sec. your email or something."""
 HEADERS = {
     "User-Agent": os.getenv("USER_AGENT")
 }
-# logging
-def setup_logger(date_str: str):
-    log_dir = BASE_PATH / "logs"
-    log_dir.mkdir(parents=True, exist_ok=True)  # Ensure logs directory exists
-    log_file = log_dir / f"{date_str}_form4_scraper.log"
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(message)s",
-        handlers=[
-            logging.FileHandler(log_file),
-            logging.StreamHandler()
-        ]
-    )
-    return logging.getLogger(__name__)
 
-def setup_db_logger(date_str: str):
-    log_dir_db = BASE_PATH / "logs/db_logs"
-    log_dir_db.mkdir(parents=True, exist_ok=True)
-    log_file = log_dir_db / f"db.log"
-    db_logger = logging.getLogger(f"db_logger_{date_str}")
-    db_logger.setLevel(logging.INFO)
-    if not db_logger.handlers:
-        fh = logging.FileHandler(log_file)
-        fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
-        db_logger.addHandler(fh)
-    db_logger.propagate = False
-    return db_logger
+# Use global logger
+logger = get_logger("form4_scraper")
+db_logger = get_logger("db_logger")
 
+def extract_table_from_idx(file_path):
 
-def extract_table_from_idx(file_path,logger):
-    
     """Extracts the tabel from daily feed. Daily feed comes as .idx file. I'm using lines to strip out the table and filter thr form 4 links.
     """
     logger.info(f"Extracting data from idx file: {file_path}")
@@ -96,7 +73,7 @@ def extract_table_from_idx(file_path,logger):
     logger.info(f"Extracted {len(data)} form 4 records from idx file")
     return data
 
-def get_form_feed_daily_and_extract_form4(date_str: str,logger):
+def get_form_feed_daily_and_extract_form4(date_str: str):
     """
     downloads the daily feed from the system. gets the file and removes the temp .idx file after success.
     df of extracted from the file metadata, or None if failed.
@@ -117,14 +94,14 @@ def get_form_feed_daily_and_extract_form4(date_str: str,logger):
             
             if response.status_code == 429:
                 wait_time = 2 ** attempt + random.uniform(0, 1)
-                logger.WARNING(f"Status: 429 - Rate limit hit. Sleeping {wait_time:.2f}s before retry {attempt}/{max_retries}...")
+                logger.warning(f"Status: 429 - Rate limit hit. Sleeping {wait_time:.2f}s before retry {attempt}/{max_retries}...")
                 time.sleep(wait_time)
                 continue
             
             response.raise_for_status()
             file_path.write_bytes(response.content)
             logger.info(f"File downloaded and saved to {file_path}")
-            form4s = extract_table_from_idx(file_path,logger=logger)
+            form4s = extract_table_from_idx(file_path)
             logger.info(f"Parsed {len(form4s)} Form 4 records.") 
             file_path.unlink()
             logger.info(f"Temp file deleted: {file_path}")
@@ -140,7 +117,7 @@ def get_form_feed_daily_and_extract_form4(date_str: str,logger):
     logger.critical("All retries failed. Returning None.")
     return None
 
-def fetch_form4_to_df(file_path,logger):
+def fetch_form4_to_df(file_path):
     url = f"https://www.sec.gov/Archives/{file_path}"
     logger.debug(f"Getting form 4 from {url}")
     try:
@@ -205,7 +182,7 @@ def fetch_form4_to_df(file_path,logger):
     return pd.DataFrame(rows)
 
 
-def store_trades_to_db(trades_df, logger, table_name="filling_table", if_exists="append"):
+def store_trades_to_db(trades_df, table_name="filling_table", if_exists="append"):
     try:
         engine = db()
         trades_df.to_sql(table_name, engine, if_exists=if_exists, index=False)
@@ -218,15 +195,13 @@ def store_trades_to_db(trades_df, logger, table_name="filling_table", if_exists=
         return False
 
 
-
 def main():
     global date
-    date = '20250829'
-    logger = setup_logger(date)
+    date = '20250902'
     logger.info(f"Starting Form 4 scraper for {date}")
-    db_logger = setup_db_logger(date)
+    db_logger.info(f"DB logger started for {date}")
 
-    form4s = get_form_feed_daily_and_extract_form4(date,logger=logger)
+    form4s = get_form_feed_daily_and_extract_form4(date)
     if form4s is None:
         logger.error("No form 4 data found.")
         return
@@ -236,7 +211,7 @@ def main():
     for _, trade in tqdm(form4s.iterrows(), total=len(form4s), desc="Processing Form 4s"):
         file_name = trade['file_name']
         try:
-            row_df = fetch_form4_to_df(file_name,logger=logger)
+            row_df = fetch_form4_to_df(file_name)
             trades_list.append(row_df)
         except requests.exceptions.HTTPError as e:
             if e.response.status_code == 429:
@@ -250,7 +225,7 @@ def main():
         time.sleep(0.25)
 
     trades = pd.concat(trades_list, ignore_index=True)
-    stored = store_trades_to_db(trades, logger=logger, table_name="filling_table", if_exists="append")
+    stored = store_trades_to_db(trades, table_name="filling_table", if_exists="append")
     if stored:
         db_logger.info("Trades data stored successfully.")
         db_logger.info(f"Stored {len(trades)} records to filling_table.")
@@ -269,6 +244,15 @@ def main():
     except Exception as e:
         logger.warning(f"Failed to remove temp file {temp_form4s_path}: {e}")
 
+    send_sms(
+        "Alert\n",
+        f"Form 4 Scraper Summary for {pd.to_datetime(date)}:\n"
+        f"Form 4s found: {len(form4s) if form4s is not None else 0}\n"
+        f"Trades extracted: {len(trades) if 'trades' in locals() else 0}\n"
+        f"DB stored: {'Yes' if stored else 'No'}\n"
+        f"File: {'Stored on file' if not stored else 'DB'}",
+        caller="form4_scraper"
+    )
     logger.info("Form 4 scraper finished successfully.")
 
 
