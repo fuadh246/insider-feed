@@ -41,7 +41,7 @@ def send_sms(message_type: str, body: str, caller: Optional[str] = None, recipie
     email = get_env_var("EMAIL_USER")
     password = get_env_var("EMAIL_APP_PASSWORD")
     to_number = recipient or get_env_var("PHONE_NUMBER")
-    subject = f"{message_type.capitalize()} Notification"
+    subject = f"{message_type.capitalize()}"
     message = f"Subject: {subject}\n\n{body}"
     try:
         with smtplib.SMTP("smtp.gmail.com", 587) as server:
