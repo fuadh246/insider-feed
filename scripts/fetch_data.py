@@ -1,3 +1,4 @@
+import argparse
 import os
 import time
 import random
@@ -117,7 +118,33 @@ def get_form_feed_daily_and_extract_form4(date_str: str):
     logger.critical("All retries failed. Returning None.")
     return None
 
-def fetch_form4_to_df(file_path):
+def process_form4_trades(form4s, date):
+    """
+    Processes each Form 4 entry, fetches trade data, and returns a list of DataFrames.
+    """
+    trades_list = []
+    for _, trade in tqdm(form4s.iterrows(), total=len(form4s), desc="Processing Form 4s"):
+        file_name = trade['file_name']
+        try:
+            row_df = fetch_form4_to_df(file_name, date)
+            if not row_df.empty:
+                trades_list.append(row_df)
+            else:
+                logger.warning(f"Empty DataFrame returned for file {file_name} on date {date}. This may indicate a parsing issue.")
+        except requests.exceptions.HTTPError as e:
+            if e.response is not None and e.response.status_code == 429:
+                logger.warning("Hit SEC rate limit, sleeping for 5 seconds...")
+                time.sleep(5)
+                continue
+            logger.error(f"HTTP error during fetch_form4_to_df: {e}")
+            continue
+        except Exception as e:
+            logger.error(f"Unexpected error: {e}")
+            continue
+        time.sleep(0.25)
+    return trades_list
+
+def fetch_form4_to_df(file_path, date):
     url = f"https://www.sec.gov/Archives/{file_path}"
     logger.debug(f"Getting form 4 from {url}")
     try:
@@ -178,7 +205,6 @@ def fetch_form4_to_df(file_path):
                 "shares_after_transaction": nd_trans.findtext("postTransactionAmounts/sharesOwnedFollowingTransaction/value"),
             }
             rows.append(row)
-    # logger.info(f"Extracted {len(rows)} transactions from form 4 XML") only for test
     return pd.DataFrame(rows)
 
 
@@ -196,34 +222,24 @@ def store_trades_to_db(trades_df, table_name="filling_table", if_exists="append"
 
 
 def main():
-    global date
-    date = '20250902'
+    parser = argparse.ArgumentParser(description='Form 4 Scraper')
+    parser.add_argument('--date', type=str, help='Date in YYYYMMDD format')
+    args = parser.parse_args()
+    if not args.date:
+        logger.error("Date argument is required. Use --date YYYYMMDD")
+        return
+    date = args.date
     logger.info(f"Starting Form 4 scraper for {date}")
     db_logger.info(f"DB logger started for {date}")
 
     form4s = get_form_feed_daily_and_extract_form4(date)
     if form4s is None:
         logger.error("No form 4 data found.")
+        send_sms('Error', f"No Form 4 data found for {date}", caller="form4_scraper")
         return
     form4s.to_csv(os.path.join(DATA_TEMP_DIR,f"form4s_{date}.csv"))
     logger.info(f"Saved raw form 4 index data to form4s_{date}.csv")
-    trades_list = []
-    for _, trade in tqdm(form4s.iterrows(), total=len(form4s), desc="Processing Form 4s"):
-        file_name = trade['file_name']
-        try:
-            row_df = fetch_form4_to_df(file_name)
-            trades_list.append(row_df)
-        except requests.exceptions.HTTPError as e:
-            if e.response.status_code == 429:
-                logger.warning("Hit SEC rate limit, sleeping for 5 seconds...")
-                time.sleep(5)
-                continue
-            else:
-                logger.error(f"HTTP error during fetch_form4_to_df: {e}")
-                raise  
-
-        time.sleep(0.25)
-
+    trades_list = process_form4_trades(form4s, date)
     trades = pd.concat(trades_list, ignore_index=True)
     stored = store_trades_to_db(trades, table_name="filling_table", if_exists="append")
     if stored:
@@ -245,7 +261,7 @@ def main():
         logger.warning(f"Failed to remove temp file {temp_form4s_path}: {e}")
 
     send_sms(
-        "Alert\n",
+        "Alert",
         f"Form 4 Scraper Summary for {pd.to_datetime(date)}:\n"
         f"Form 4s found: {len(form4s) if form4s is not None else 0}\n"
         f"Trades extracted: {len(trades) if 'trades' in locals() else 0}\n"
