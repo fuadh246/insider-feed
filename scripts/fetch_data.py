@@ -129,6 +129,8 @@ def process_form4_trades(form4s, date):
             row_df = fetch_form4_to_df(file_name, date)
             if not row_df.empty:
                 trades_list.append(row_df)
+            else:
+                logger.warning(f"Empty DataFrame returned for file {file_name} on date {date}. This may indicate a parsing issue.")
         except requests.exceptions.HTTPError as e:
             if e.response is not None and e.response.status_code == 429:
                 logger.warning("Hit SEC rate limit, sleeping for 5 seconds...")
