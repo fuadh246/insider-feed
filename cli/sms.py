@@ -49,7 +49,7 @@ def send_sms(message_type: str, body: str, caller: Optional[str] = None, recipie
             server.login(email, password)
             server.sendmail(email, to_number, message)
         print(f"✅ {message_type.capitalize()} message sent!")
-        log_msg = f"Sent {message_type} message to {to_number}: {body}"
+        log_msg = f"Sent {message_type} message to {to_number}: \n{body}"
         if caller:
             log_msg += f" | Called from: {caller}"
         logger.info(log_msg)

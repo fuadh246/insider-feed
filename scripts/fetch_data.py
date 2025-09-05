@@ -1,3 +1,4 @@
+import argparse
 import os
 import time
 import random
@@ -196,8 +197,11 @@ def store_trades_to_db(trades_df, table_name="filling_table", if_exists="append"
 
 
 def main():
+    parser = argparse.ArgumentParser(description='Form 4 Scraper')
+    parser.add_argument('--date', type=str, help='Date in YYYYMMDD format')
+    args = parser.parse_args()
     global date
-    date = '20250902'
+    date = args.date
     logger.info(f"Starting Form 4 scraper for {date}")
     db_logger.info(f"DB logger started for {date}")
 
@@ -245,7 +249,7 @@ def main():
         logger.warning(f"Failed to remove temp file {temp_form4s_path}: {e}")
 
     send_sms(
-        "Alert\n",
+        "Alert",
         f"Form 4 Scraper Summary for {pd.to_datetime(date)}:\n"
         f"Form 4s found: {len(form4s) if form4s is not None else 0}\n"
         f"Trades extracted: {len(trades) if 'trades' in locals() else 0}\n"
