@@ -37,6 +37,22 @@ EXAMPLES = [
         "command": "python -m cli.cli get 42"
     },
     {
+        "description": "Show total number of filed date dates in the table.",
+        "command": "python -m cli.cli dates --count"
+    },
+    {
+        "description": "Show number of unique filed date dates in the table",
+        "command": "python -m cli.cli dates --days"
+    },
+    {
+        "description": "Show the most recent filed date in filling table",
+        "command": "python -m cli.cli dates --last_date"
+    },
+    {
+        "description": "Show the earliest filed date in filling table",
+        "command": "python -m cli.cli dates --first_date"
+    },
+    {
         "description": "Export data to CSV",
         "command": "python -m cli.cli export --filename insider.csv --limit 200"
     }

@@ -66,7 +66,6 @@ class StoreTradesTestCase(unittest.TestCase):
         # Call function with logger
         store_trades_to_db(
             sample_trades_df,
-            logger=self.logger,
             table_name=self.test_table,
             if_exists="replace"
         )
