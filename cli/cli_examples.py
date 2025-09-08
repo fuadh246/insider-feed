@@ -45,11 +45,11 @@ EXAMPLES = [
         "command": "python -m cli.cli dates --days"
     },
     {
-        "description": "Show the most recent filed date in filling table",
+        "description": "Show the most recent filed date in filing table",
         "command": "python -m cli.cli dates --last_date"
     },
     {
-        "description": "Show the earliest filed date in filling table",
+        "description": "Show the earliest filed date in filing table",
         "command": "python -m cli.cli dates --first_date"
     },
     {
