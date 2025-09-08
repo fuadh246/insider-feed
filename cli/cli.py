@@ -99,8 +99,8 @@ def get(id):
 
 
 @cli.command()
-@click.option("--count", is_flag=True, help="Show total number of filed date dates in the table.")
-@click.option("--days", is_flag=True, help="Show number of unique filed date dates in the table.")
+@click.option("--count", is_flag=True, help="Show total number of filed dates in the table.")
+@click.option("--days", is_flag=True, help="Show count of unique filed dates in the table.")
 @click.option("--last_date", is_flag=True, help="Show the most recent filed date in the table.")
 @click.option("--first_date", is_flag=True, help="Show the earliest filed date in the table.")
 def dates(count, days, last_date, first_date):
