@@ -41,7 +41,7 @@ EXAMPLES = [
         "command": "python -m cli.cli dates --count"
     },
     {
-        "description": "Show number of unique filed date dates in the table",
+        "description": "Show number of unique filed dates in the table",
         "command": "python -m cli.cli dates --days"
     },
     {
