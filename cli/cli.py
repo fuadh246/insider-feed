@@ -98,6 +98,38 @@ def get(id):
     print_table(df, title=f"Record ID {id}")
 
 
+@cli.command()
+@click.option("--count", is_flag=True, help="Show total number of filed dates in the table.")
+@click.option("--days", is_flag=True, help="Show count of unique filed dates in the table.")
+@click.option("--last_date", is_flag=True, help="Show the most recent filed date in the table.")
+@click.option("--first_date", is_flag=True, help="Show the earliest filed date in the table.")
+def dates(count, days, last_date, first_date):
+    """Show statistics about filed_date in filling_table."""
+    if sum([count, days, last_date, first_date]) != 1:
+        console.print("[red]Please provide exactly one option: --count, --days, --last_date, or --first_date[/red]")
+        return
+
+    if count:
+        query = "SELECT COUNT(DISTINCT filed_date) AS unique_days FROM filling_table"
+        df = run_query(query)
+        console.print(f"[green]Unique Filed Dates:[/green] {df.at[0, 'unique_days']}")
+
+    elif days:
+        query = "SELECT DISTINCT filed_date FROM filling_table ORDER BY filed_date desc"
+        df = run_query(query)
+        print_table(df, title="Unique Filed Dates")
+
+    elif last_date:
+        query = "SELECT MAX(filed_date) AS last_filed_date FROM filling_table"
+        df = run_query(query)
+        console.print(f"[green]Most Recent Filed Date:[/green] {df.at[0, 'last_filed_date']}")
+
+    elif first_date:
+        query = "SELECT MIN(filed_date) AS first_filed_date FROM filling_table"
+        df = run_query(query)
+        console.print(f"[green]Earliest Filed Date:[/green] {df.at[0, 'first_filed_date']}")
+
+
 #  Export
 @cli.command()
 @click.option("--filename", default="export.csv", help="Filename to save results.")
