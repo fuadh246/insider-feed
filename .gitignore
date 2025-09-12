@@ -2,14 +2,15 @@ __pycache__/
 .env
 *.pyc
 .DS_Store
+.idea
+.vscodwe
 
 *.ipynb
 *.ipynb_checkpoints
 *.csv
 *.tsv
-
 plan.md
-data/*
-.vscode
-logs/*
-.idea
+Notes
+IgnoredFolder
+logs
+data
