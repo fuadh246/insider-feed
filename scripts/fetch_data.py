@@ -210,12 +210,12 @@ def fetch_form4_to_df(file_path, date):
 
 def store_trades_to_db(trades_df, table_name="filing_table", if_exists="append"):
     try:
-        engine = db()
-        sb_engine = db_sup()
+        if table_name == "daily_filing_table":
+            engine = db_sup()
+        else:
+            engine = db()
         trades_df.to_sql(table_name, engine, if_exists=if_exists, index=False)
-        trades_df.to_sql(table_name, sb_engine, if_exists=if_exists, index=False)
         engine.dispose()
-        sb_engine.dispose()
         logger.info(f"Stored {len(trades_df)} records to database table {table_name}")
         db_logger.info(f"Saved to superbase and postgres local")
         logger.info("Database connection closed.")
@@ -246,10 +246,9 @@ def main():
     trades_list = process_form4_trades(form4s, date)
     trades = pd.concat(trades_list, ignore_index=True)
     stored = store_trades_to_db(trades, table_name="filing_table", if_exists="append")
-    if stored:
-        db_logger.info("Trades data stored successfully.")
-        db_logger.info(f"Stored {len(trades)} records to filing_table.")
-        db_logger.info("Database connection closed.")
+    stored_sb = store_trades_to_db(trades, table_name="daily_filing_table", if_exists="append")
+    if stored and stored_sb:
+        db_logger.info("Trades data stored successfully in both databases.")
     else:
         output_path = os.path.join(DATA_TRADE_DIR, f"{date}_trades.csv")
         trades.to_csv(output_path, index=False)

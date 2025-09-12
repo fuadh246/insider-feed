@@ -187,6 +187,7 @@ def main():
         )
         logger.info("Wrote combined table to PostgreSQL DB (table: form4_trades)")
 
+
     logger.info("Done. Rows in output:", len(combined))
 
 if __name__ == "__main__":
