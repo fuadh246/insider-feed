@@ -1,11 +1,11 @@
--- SQL DDL to create the filling_table
+-- SQL DDL to create the filing_table
 -- This table stores information about SEC Form 4 filings
--- Stored them in PostgresSQL stock.filling_table
+-- Stored them in PostgresSQL stock.filing_table
 
 -- undo (danger: deletes the table and data!)
 drop table if exists filing_table cascade;
 
-create table filling_table
+create table filing_table
 (
     id                          serial primary key,
     filed_date                 date,

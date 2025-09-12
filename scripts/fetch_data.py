@@ -208,7 +208,7 @@ def fetch_form4_to_df(file_path, date):
     return pd.DataFrame(rows)
 
 
-def store_trades_to_db(trades_df, table_name="filling_table", if_exists="append"):
+def store_trades_to_db(trades_df, table_name="filing_table", if_exists="append"):
     try:
         engine = db()
         sb_engine = db_sup()
@@ -245,10 +245,10 @@ def main():
     logger.info(f"Saved raw form 4 index data to form4s_{date}.csv")
     trades_list = process_form4_trades(form4s, date)
     trades = pd.concat(trades_list, ignore_index=True)
-    stored = store_trades_to_db(trades, table_name="filling_table", if_exists="append")
+    stored = store_trades_to_db(trades, table_name="filing_table", if_exists="append")
     if stored:
         db_logger.info("Trades data stored successfully.")
-        db_logger.info(f"Stored {len(trades)} records to filling_table.")
+        db_logger.info(f"Stored {len(trades)} records to filing_table.")
         db_logger.info("Database connection closed.")
     else:
         output_path = os.path.join(DATA_TRADE_DIR, f"{date}_trades.csv")

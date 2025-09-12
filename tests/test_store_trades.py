@@ -11,7 +11,7 @@ class StoreTradesTestCase(unittest.TestCase):
     def setUpClass(cls):
         """Create database engine and define test table name."""
         cls.engine = db()
-        cls.test_table = "filling_table_test"
+        cls.test_table = "filing_table_test"
 
         # Create a simple logger for testing
         cls.logger = logging.getLogger("test_logger")

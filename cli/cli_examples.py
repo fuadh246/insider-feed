@@ -1,5 +1,5 @@
 """
-Usage Examples for filling_table CLI
+Usage Examples for filing_table CLI
 
 This file shows how to use the CLI tool (cli.py) with different commands.
 
