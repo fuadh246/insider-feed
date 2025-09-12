@@ -20,9 +20,12 @@ import argparse
 import pandas as pd
 import sys
 import re
-from utils.db import get_postgres_engine  # your helper function returning SQLAlchemy engine
+from utils.db import get_postgres_engine, get_superbase_postgres_engine
+from utils.custom_logging import get_logger
+logger = get_logger("extract_form4_Q")
 
-DATE_FORMAT = "%d-%b-%Y"  # examples: 01-JAN-2020
+
+DATE_FORMAT = "%d-%b-%Y"
 
 def find_file(folder: Path, base_name_patterns):
     for pat in base_name_patterns:
@@ -74,7 +77,7 @@ def main():
 
     folder = Path(args.folder)
     if not folder.exists() or not folder.is_dir():
-        print("Folder does not exist or is not a directory:", folder, file=sys.stderr)
+        logger.info("Folder does not exist or is not a directory:", folder, file=sys.stderr)
         sys.exit(2)
 
     submission_file = find_file(folder, ["SUBMISSION"])
@@ -83,38 +86,38 @@ def main():
     deriv_trans_file = find_file(folder, ["DERIV_TRANS", "DERIV-TRANS"])
 
     if submission_file is None:
-        print("Could not find SUBMISSION file in the folder.", file=sys.stderr)
+        logger.info("Could not find SUBMISSION file in the folder.", file=sys.stderr)
         sys.exit(2)
 
-    print(f"Reading SUBMISSION from: {submission_file}")
+    logger.info(f"Reading SUBMISSION from: {submission_file}")
     submissions = read_tab_file(submission_file, parse_dates=["FILING_DATE", "PERIOD_OF_REPORT", "DATE_OF_ORIG_SUB"])
     submissions.columns = [c.upper() for c in submissions.columns]
 
     submissions["IS_FORM4"] = submissions.get("DOCUMENT_TYPE", "").apply(lambda v: is_form4(v))
     form4_submissions = submissions[submissions["IS_FORM4"]].copy()
-    print(f"Found {len(form4_submissions)} Form 4 submissions.")
+    logger.info(f"Found {len(form4_submissions)} Form 4 submissions.")
 
     reportingowners = None
     if reportingowner_file and reportingowner_file.exists():
-        print(f"Reading REPORTINGOWNER from: {reportingowner_file}")
+        logger.info(f"Reading REPORTINGOWNER from: {reportingowner_file}")
         reportingowners = read_tab_file(reportingowner_file)
         reportingowners.columns = [c.upper() for c in reportingowners.columns]
 
     nonderiv = pd.DataFrame()
     if nonderiv_trans_file and nonderiv_trans_file.exists():
-        print(f"Reading NONDERIV_TRANS from: {nonderiv_trans_file}")
+        logger.info(f"Reading NONDERIV_TRANS from: {nonderiv_trans_file}")
         nonderiv = read_tab_file(nonderiv_trans_file, parse_dates=["TRANS_DATE", "DEEMED_EXECUTION_DATE"])
         nonderiv.columns = [c.upper() for c in nonderiv.columns]
         nonderiv = nonderiv[nonderiv["ACCESSION_NUMBER"].isin(form4_submissions["ACCESSION_NUMBER"])]
-        print(f"Found {len(nonderiv)} NONDERIV_TRANS rows for Form 4.")
+        logger.info(f"Found {len(nonderiv)} NONDERIV_TRANS rows for Form 4.")
 
     deriv = pd.DataFrame()
     if args.include_derivatives and deriv_trans_file and deriv_trans_file.exists():
-        print(f"Reading DERIV_TRANS from: {deriv_trans_file}")
+        logger.info(f"Reading DERIV_TRANS from: {deriv_trans_file}")
         deriv = read_tab_file(deriv_trans_file, parse_dates=["TRANS_DATE", "DEEMED_EXECUTION_DATE", "EXCERCISE_DATE", "EXPIRATION_DATE"])
         deriv.columns = [c.upper() for c in deriv.columns]
         deriv = deriv[deriv["ACCESSION_NUMBER"].isin(form4_submissions["ACCESSION_NUMBER"])]
-        print(f"Found {len(deriv)} DERIV_TRANS rows for Form 4.")
+        logger.info(f"Found {len(deriv)} DERIV_TRANS rows for Form 4.")
 
     # --- Merge transactions ---
     rows = []
@@ -163,7 +166,7 @@ def main():
     if args.out in ("csv", "both"):
         csv_path = args.csv or "form4_combined.csv"
         combined.to_csv(csv_path, index=False, encoding="utf-8")
-        print(f"Wrote combined CSV to: {csv_path}")
+        logger.info(f"Wrote combined CSV to: {csv_path}")
 
     if args.out in ("pg", "both"):
         engine = get_postgres_engine()
@@ -174,9 +177,17 @@ def main():
             index=False,
             method="multi"
         )
-        print("Wrote combined table to PostgreSQL DB (table: form4_trades)")
+        sb_engine = get_superbase_postgres_engine()
+        combined.to_sql(
+            "form4_trades",
+            sb_engine,
+            if_exists="replace",
+            index=False,
+            method="multi"
+        )
+        logger.info("Wrote combined table to PostgreSQL DB (table: form4_trades)")
 
-    print("Done. Rows in output:", len(combined))
+    logger.info("Done. Rows in output:", len(combined))
 
 if __name__ == "__main__":
     main()
