@@ -173,22 +173,22 @@ def main():
         combined.to_sql(
             "form4_trades",
             engine,
-            if_exists="replace",
+            if_exists="append",
             index=False,
             method="multi"
         )
-        sb_engine = get_superbase_postgres_engine()
-        combined.to_sql(
-            "form4_trades",
-            sb_engine,
-            if_exists="replace",
-            index=False,
-            method="multi"
-        )
-        logger.info("Wrote combined table to PostgreSQL DB (table: form4_trades)")
+    #     sb_engine = get_superbase_postgres_engine()
+    #     combined.to_sql(
+    #         "form4_trades",
+    #         sb_engine,
+    #         if_exists="replace",
+    #         index=False,
+    #         method="multi"
+    #     )
+    #     logger.info("Wrote combined table to PostgreSQL DB (table: form4_trades)")
 
+    logger.info("Done. Rows in output: %s", len(combined))
 
-    logger.info("Done. Rows in output:", len(combined))
 
 if __name__ == "__main__":
     main()
