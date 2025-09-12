@@ -9,8 +9,8 @@ from pathlib import Path
 from cli.sms import send_sms
 from dotenv import load_dotenv
 import xml.etree.ElementTree as ET
-from utils.db import get_postgres_engine as db
-from utils.logging import get_logger
+from utils.db import get_postgres_engine  as db , get_superbase_postgres_engine as db_sup
+from utils.custom_logging import get_logger
 
 load_dotenv()
 
@@ -211,9 +211,13 @@ def fetch_form4_to_df(file_path, date):
 def store_trades_to_db(trades_df, table_name="filling_table", if_exists="append"):
     try:
         engine = db()
+        sb_engine = db_sup()
         trades_df.to_sql(table_name, engine, if_exists=if_exists, index=False)
+        trades_df.to_sql(table_name, sb_engine, if_exists=if_exists, index=False)
         engine.dispose()
+        sb_engine.dispose()
         logger.info(f"Stored {len(trades_df)} records to database table {table_name}")
+        db_logger.info(f"Saved to superbase and postgres local")
         logger.info("Database connection closed.")
         return True
     except Exception as e:

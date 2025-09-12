@@ -3,7 +3,7 @@
 -- Stored them in PostgresSQL stock.filling_table
 
 -- undo (danger: deletes the table and data!)
-drop table if exists filling_table cascade;
+drop table if exists filing_table cascade;
 
 create table filling_table
 (

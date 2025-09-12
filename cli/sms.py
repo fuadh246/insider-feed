@@ -15,7 +15,7 @@ import smtplib
 from dotenv import load_dotenv
 import sys
 import traceback
-from utils.logging import get_logger
+from utils.custom_logging import get_logger
 from typing import Optional
 
 load_dotenv()

@@ -42,7 +42,7 @@ def cli():
 @click.option("--limit", default=10, help="Number of rows to show (default=10).")
 def list(limit):
     """List records from filling_table."""
-    query = "SELECT * FROM filling_table ORDER BY id DESC LIMIT :limit"
+    query = "SELECT * FROM filing_table ORDER BY id DESC LIMIT :limit"
     df = run_query(query, {"limit": limit})
     print_table(df, title=f"Latest {limit} Records")
 
@@ -58,7 +58,7 @@ def list(limit):
 @click.option("--limit", default=20, help="Number of rows to show.")
 def filter(filed_date, issuer, symbol, after, before, code, limit):
     """Filter records in filling_table with conditions."""
-    query = "SELECT * FROM filling_table WHERE 1=1"
+    query = "SELECT * FROM filing_table WHERE 1=1"
     params = {}
 
     if filed_date:
@@ -93,7 +93,7 @@ def filter(filed_date, issuer, symbol, after, before, code, limit):
 @click.argument("id", type=int)
 def get(id):
     """Get a single record by ID."""
-    query = "SELECT * FROM filling_table WHERE id = :id"
+    query = "SELECT * FROM filing_table WHERE id = :id"
     df = run_query(query, {"id": id})
     print_table(df, title=f"Record ID {id}")
 
@@ -110,22 +110,22 @@ def dates(count, days, last_date, first_date):
         return
 
     if count:
-        query = "SELECT COUNT(DISTINCT filed_date) AS unique_days FROM filling_table"
+        query = "SELECT COUNT(DISTINCT filed_date) AS unique_days FROM filing_table"
         df = run_query(query)
         console.print(f"[green]Unique Filed Dates:[/green] {df.at[0, 'unique_days']}")
 
     elif days:
-        query = "SELECT DISTINCT filed_date FROM filling_table ORDER BY filed_date desc"
+        query = "SELECT DISTINCT filed_date FROM filing_table ORDER BY filed_date desc"
         df = run_query(query)
         print_table(df, title="Unique Filed Dates")
 
     elif last_date:
-        query = "SELECT MAX(filed_date) AS last_filed_date FROM filling_table"
+        query = "SELECT MAX(filed_date) AS last_filed_date FROM filing_table"
         df = run_query(query)
         console.print(f"[green]Most Recent Filed Date:[/green] {df.at[0, 'last_filed_date']}")
 
     elif first_date:
-        query = "SELECT MIN(filed_date) AS first_filed_date FROM filling_table"
+        query = "SELECT MIN(filed_date) AS first_filed_date FROM filing_table"
         df = run_query(query)
         console.print(f"[green]Earliest Filed Date:[/green] {df.at[0, 'first_filed_date']}")
 
@@ -136,7 +136,7 @@ def dates(count, days, last_date, first_date):
 @click.option("--limit", default=100, help="Number of rows to export.")
 def export(filename, limit):
     """Export filling_table data to CSV."""
-    query = "SELECT * FROM filling_table ORDER BY id DESC LIMIT :limit"
+    query = "SELECT * FROM filing_table ORDER BY id DESC LIMIT :limit"
     df = run_query(query, {"limit": limit})
     df.to_csv(filename, index=False)
     console.print(f"[green]✅ Exported {len(df)} rows to {filename}[/green]")
