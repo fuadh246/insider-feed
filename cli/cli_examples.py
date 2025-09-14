@@ -1,5 +1,5 @@
 """
-Usage Examples for filling_table CLI
+Usage Examples for filing_table CLI
 
 This file shows how to use the CLI tool (cli.py) with different commands.
 
@@ -35,6 +35,22 @@ EXAMPLES = [
     {
         "description": "Get a single record by ID",
         "command": "python -m cli.cli get 42"
+    },
+    {
+        "description": "Show total number of filed dates in the table.",
+        "command": "python -m cli.cli dates --count"
+    },
+    {
+        "description": "Show number of unique filed dates in the table",
+        "command": "python -m cli.cli dates --days"
+    },
+    {
+        "description": "Show the most recent filed date in filing table",
+        "command": "python -m cli.cli dates --last_date"
+    },
+    {
+        "description": "Show the earliest filed date in filing table",
+        "command": "python -m cli.cli dates --first_date"
     },
     {
         "description": "Export data to CSV",
