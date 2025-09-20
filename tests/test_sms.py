@@ -1,5 +1,5 @@
 from unittest.mock import patch, MagicMock
-from cli.sms import send_sms, SMSConfig, validate_message_params, create_sms_config
+from cli.sms import send_sms, SMSConfig, validate_message_params, create_sms_config, get_sms_gateway_formats, format_phone_for_sms
 import pytest
 
 
@@ -32,6 +32,38 @@ def test_sms_config():
     assert config.smtp_server == "smtp.gmail.com"
     assert config.smtp_port == 587
     assert config.retry_count == 3
+
+
+def test_get_sms_gateway_formats():
+    """Test SMS gateway format dictionary."""
+    gateways = get_sms_gateway_formats()
+    assert isinstance(gateways, dict)
+    assert "AT&T" in gateways
+    assert "Verizon" in gateways
+    assert "{phone_number}" in gateways["AT&T"]
+
+
+def test_format_phone_for_sms():
+    """Test phone number formatting for SMS gateways."""
+    # Test valid formatting
+    result = format_phone_for_sms("1234567890", "AT&T")
+    assert result == "1234567890@txt.att.net"
+    
+    # Test with formatting characters
+    result = format_phone_for_sms("(123) 456-7890", "Verizon")
+    assert result == "1234567890@vtext.com"
+    
+    # Test case insensitive carrier
+    result = format_phone_for_sms("1234567890", "at&t")
+    assert result == "1234567890@txt.att.net"
+    
+    # Test invalid phone number length
+    with pytest.raises(ValueError, match="Phone number must be 10 digits"):
+        format_phone_for_sms("123456789", "AT&T")
+    
+    # Test unsupported carrier
+    with pytest.raises(ValueError, match="Unsupported carrier"):
+        format_phone_for_sms("1234567890", "Unknown Carrier")
 
 
 def test_send_sms_success():

@@ -1,19 +1,41 @@
 """
 SMS sending utility via email-to-SMS gateway.
 
+This module provides functionality to send SMS messages through email-to-SMS gateways
+like those provided by mobile carriers. It supports retry logic, flexible configuration,
+and proper error handling.
+
 Usage (import):
     from cli.sms import send_sms
     send_sms("alert", "This is a test message", caller="my_script")
 
+Usage (with custom configuration):
+    from cli.sms import send_sms, SMSConfig
+    config = SMSConfig(
+        email_user="user@gmail.com",
+        email_password="app_password",
+        phone_number="1234567890@txt.att.net",
+        retry_count=5
+    )
+    send_sms("alert", "Custom config message", config=config)
+
 Environment variables required:
-    EMAIL_USER, EMAIL_APP_PASSWORD, PHONE_NUMBER
+    EMAIL_USER - Gmail account for sending
+    EMAIL_APP_PASSWORD - Gmail app password (not regular password)
+    PHONE_NUMBER - Recipient's SMS gateway email (e.g., 1234567890@txt.att.net)
 
 Optional environment variables:
-    SMTP_SERVER (default: smtp.gmail.com)
-    SMTP_PORT (default: 587)
-    SMS_RETRY_COUNT (default: 3)
+    SMTP_SERVER - SMTP server (default: smtp.gmail.com)
+    SMTP_PORT - SMTP port (default: 587)
+    SMS_RETRY_COUNT - Number of retry attempts (default: 3)
+
+Common SMS Gateway Formats:
+    AT&T: 1234567890@txt.att.net
+    Verizon: 1234567890@vtext.com
+    T-Mobile: 1234567890@tmomail.net
+    Sprint: 1234567890@messaging.sprintpcs.com
 """
-__all__ = ["send_sms", "SMSConfig"]
+__all__ = ["send_sms", "SMSConfig", "get_sms_gateway_formats", "format_phone_for_sms"]
 
 import os
 import smtplib
@@ -30,6 +52,57 @@ from email.mime.multipart import MIMEMultipart
 load_dotenv()
 
 logger = get_logger("cli.sms")
+
+
+def get_sms_gateway_formats() -> Dict[str, str]:
+    """
+    Return common SMS gateway email formats for major carriers.
+    
+    Returns:
+        Dict mapping carrier names to SMS gateway format strings.
+        Use format string with phone number: format_string.format(phone_number)
+    """
+    return {
+        "AT&T": "{phone_number}@txt.att.net",
+        "Verizon": "{phone_number}@vtext.com", 
+        "T-Mobile": "{phone_number}@tmomail.net",
+        "Sprint": "{phone_number}@messaging.sprintpcs.com",
+        "US Cellular": "{phone_number}@email.uscc.net",
+        "Boost Mobile": "{phone_number}@sms.myboostmobile.com",
+        "Cricket": "{phone_number}@sms.cricketwireless.net",
+        "MetroPCS": "{phone_number}@mymetropcs.com"
+    }
+
+
+def format_phone_for_sms(phone_number: str, carrier: str) -> str:
+    """
+    Format a phone number for SMS gateway based on carrier.
+    
+    Args:
+        phone_number: Phone number (digits only, e.g., "1234567890")
+        carrier: Carrier name (case insensitive)
+        
+    Returns:
+        Formatted SMS gateway email address
+        
+    Raises:
+        ValueError: If carrier is not supported
+    """
+    # Clean phone number (remove non-digits)
+    clean_phone = ''.join(filter(str.isdigit, phone_number))
+    
+    if len(clean_phone) != 10:
+        raise ValueError(f"Phone number must be 10 digits, got {len(clean_phone)}")
+    
+    gateways = get_sms_gateway_formats()
+    carrier_upper = carrier.upper()
+    
+    for known_carrier, format_str in gateways.items():
+        if known_carrier.upper() == carrier_upper:
+            return format_str.format(phone_number=clean_phone)
+    
+    raise ValueError(f"Unsupported carrier: {carrier}. Supported carriers: {list(gateways.keys())}")
+
 
 
 @dataclass
@@ -179,10 +252,20 @@ def main():
     """CLI entry point for sending SMS messages."""
     if len(sys.argv) < 3:
         print("Usage: python sms.py <message_type> <body> [caller] [recipient]")
-        print("Examples:")
+        print("\nExamples:")
         print("  python sms.py alert 'Server is down'")
         print("  python sms.py info 'Daily report ready' monitoring_script")
         print("  python sms.py error 'Database error' backup_script user@carrier.com")
+        print("\nSupported SMS Gateway Formats:")
+        gateways = get_sms_gateway_formats()
+        for carrier, format_str in gateways.items():
+            print(f"  {carrier}: {format_str.replace('{phone_number}', '1234567890')}")
+        print("\nEnvironment Variables Required:")
+        print("  EMAIL_USER, EMAIL_APP_PASSWORD, PHONE_NUMBER")
+        print("\nOptional Environment Variables:")
+        print("  SMTP_SERVER (default: smtp.gmail.com)")
+        print("  SMTP_PORT (default: 587)")
+        print("  SMS_RETRY_COUNT (default: 3)")
         sys.exit(1)
     
     message_type = sys.argv[1]
