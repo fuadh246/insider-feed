@@ -4,27 +4,27 @@ drop table if exists form4_trades cascade;
 
 create table form4_trades
 (
-    "ACCESSION_NUMBER"          text,
-    "ISSUERTRADINGSYMBOL"       text,
-    "ISSUERNAME"                text,
-    "FILING_DATE"               timestamp,
-    "PERIOD_OF_REPORT"          timestamp,
-    "RPTOWNERCIK"               text,
-    "RPTOWNERNAME"              text,
-    "RPTOWNER_RELATIONSHIP"     text,
-    "TXN_KIND"                  text,
-    "NONDERIV_TRANS_SK"         text,
-    "DERIV_TRANS_SK"            text,
-    "SECURITY_TITLE"            text,
-    "TRANS_DATE"                timestamp,
-    "TRANS_CODE"                text,
-    "TRANS_ACQUIRED_DISP_CD"    text,
-    "TRANS_SHARES"              double precision,
-    "TRANS_PRICEPERSHARE"       double precision,
-    "TRANS_TOTAL_VALUE"         double precision,
-    "SHRS_OWND_FOLWNG_TRANS"    double precision,
-    "VALU_OWND_FOLWNG_TRANS"    double precision,
-    "DIRECT_INDIRECT_OWNERSHIP" text
+    accession_number          text,
+    issuertradingsymbol       text,
+    issuername                text,
+    filing_date               timestamp,
+    period_of_report          timestamp,
+    rptownercik               text,
+    rptownername              text,
+    rptowner_relationship     text,
+    txn_kind                  text,
+    nonderiv_trans_sk         text,
+    deriv_trans_sk            text,
+    security_title            text,
+    trans_date                timestamp,
+    trans_code                text,
+    trans_acquired_disp_cd    text,
+    trans_shares              double precision,
+    trans_pricepershare       double precision,
+    trans_total_value         double precision,
+    shrs_ownd_folwng_trans    double precision,
+    valu_ownd_folwng_trans    double precision,
+    direct_indirect_ownership text
 );
 
 alter table form4_trades
