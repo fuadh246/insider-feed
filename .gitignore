@@ -5,7 +5,6 @@ __pycache__/
 .idea
 .vscodwe
 
-*.ipynb
 *.ipynb_checkpoints
 *.csv
 *.tsv
