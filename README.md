@@ -9,6 +9,10 @@ model that predicts the likelihood of a stock outperforming the S&P 500 over the
 trading activity and stock performance. The model is retrained every 3-6 months with new data to adapt to market
 changes.
 
+## Research Question
+
+Can insider-trading activity predict abnormal returns in publicly traded equities?
+
 > Note: MVP will be only on _non-derivative transactions_. [learn more](notebooks/features.md)
 
 ---
