@@ -38,9 +38,6 @@ def get_superbase_postgres_engine():
     # For debugging, print the connection string with password masked
     return create_engine(db_url)
 
-
-# aws access
-
 if __name__ == "__main__":
     engine = get_postgres_engine()
     with engine.connect() as conn:
