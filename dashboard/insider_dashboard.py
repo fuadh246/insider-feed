@@ -46,7 +46,7 @@ filtered_df = filtered_df[(filtered_df['filing_date'] >= pd.to_datetime(date_ran
 
 # Transaction type filter
 if txn_type != 'All':
-    filtered_df = filtered_df[filtered_df['trans_acquired_disp_cd'] == txn_type]
+    filtered_df = filtered_df[filtered_df['trans_code'] == txn_type]
 
 # Owner relationship filter
 if owner_type != 'All':
