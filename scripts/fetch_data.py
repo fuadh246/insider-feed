@@ -278,3 +278,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# usage
+# python -m scripts.fetch_data --date 20230915
