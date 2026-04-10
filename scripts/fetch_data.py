@@ -9,7 +9,7 @@ from pathlib import Path
 from cli.sms import send_sms
 from dotenv import load_dotenv
 import xml.etree.ElementTree as ET
-from utils.db import get_postgres_engine  as db , get_superbase_postgres_engine as db_sup
+from utils.db import get_postgres_engine  as db
 from utils.custom_logging import get_logger
 
 load_dotenv()
@@ -210,10 +210,7 @@ def fetch_form4_to_df(file_path, date):
 
 def store_trades_to_db(trades_df, table_name="filing_table", if_exists="append"):
     try:
-        if table_name == "daily_filing_table":
-            engine = db_sup()
-        else:
-            engine = db()
+        engine = db()
         trades_df.to_sql(table_name, engine, if_exists=if_exists, index=False)
         engine.dispose()
         logger.info(f"Stored {len(trades_df)} records to database table {table_name}")
@@ -246,8 +243,7 @@ def main():
     trades_list = process_form4_trades(form4s, date)
     trades = pd.concat(trades_list, ignore_index=True)
     stored = store_trades_to_db(trades, table_name="filing_table", if_exists="append")
-    stored_sb = store_trades_to_db(trades, table_name="daily_filing_table", if_exists="append")
-    if stored and stored_sb:
+    if stored:
         db_logger.info("Trades data stored successfully in both databases.")
     else:
         output_path = os.path.join(DATA_TRADE_DIR, f"{date}_trades.csv")
