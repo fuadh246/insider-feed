@@ -11,15 +11,14 @@ The script will:
 import os
 import sys
 import time
-import boto3
 import warnings
 import numpy as np
 import pandas as pd
-from io import BytesIO
 from typing import List
 from dotenv import load_dotenv
 from datetime import datetime, timedelta
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+from utils.db import get_postgres_engine
 
 def flush_print(*args, **kwargs):
     print(*args, **kwargs)
@@ -27,25 +26,33 @@ def flush_print(*args, **kwargs):
 
 warnings.filterwarnings("ignore")
 
-def load_data_from_s3():
+def load_data_from_db():
+    """Load insider trading data from local PostgreSQL database."""
     load_dotenv()
-    
-    aws_access_key_id = os.getenv("aws_access_key_id")
-    aws_secret_access_key = os.getenv("aws_secret_access_key")
-    region_name = os.getenv("region_name")
-    bucket_name = os.getenv("bucket_name")
-    file_key = os.getenv("file_key")
-    
-    s3 = boto3.client(
-        's3',
-        aws_access_key_id=aws_access_key_id,
-        aws_secret_access_key=aws_secret_access_key,
-        region_name=region_name
-    )    
-    obj = s3.get_object(Bucket=bucket_name, Key=file_key)
-    df = pd.read_parquet(BytesIO(obj['Body'].read()))
-    
-    flush_print(f"Loaded {len(df):,} rows with {len(df.columns)} columns")
+    engine = get_postgres_engine()
+    query = """
+        SELECT issuer_symbol AS issuertradingsymbol,
+               issuer_name AS issuername,
+               owner_cik AS rptownercik,
+               owner_name AS rptownername,
+               transaction_date AS trans_date,
+               transaction_code AS trans_code,
+               transaction_shares AS trans_shares,
+               transaction_price_per_share AS trans_pricepershare,
+               transaction_shares * transaction_price_per_share AS trans_total_value,
+               shares_after_transaction AS shrs_ownd_folwng_trans,
+               CASE
+                   WHEN transaction_code = 'P' THEN 'Buy'
+                   WHEN transaction_code = 'S' THEN 'Sell'
+                   ELSE transaction_code
+               END AS trans_category
+        FROM filing_table
+        WHERE issuer_symbol IS NOT NULL
+          AND transaction_date IS NOT NULL
+    """
+    df = pd.read_sql(query, engine)
+    engine.dispose()
+    flush_print(f"Loaded {len(df):,} rows with {len(df.columns)} columns from PostgreSQL")
     return df
 
 def calculate_insider_features_batch(df: pd.DataFrame, 
@@ -354,7 +361,7 @@ def main():
     print(f"Start time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     
     try:
-        df = load_data_from_s3()
+        df = load_data_from_db()
         
         script_dir = os.path.dirname(os.path.abspath(__file__))
         data_dir = os.path.join(os.path.dirname(script_dir), 'data/temp')

@@ -3,8 +3,7 @@ Fetch daily OHLCV stock price data from Yahoo Finance for all tickers
 in the insider trading dataset, plus the S&P 500 index (^GSPC).
 
 Usage:
-    python -m scripts.fetch_stock_prices --source s3
-    python -m scripts.fetch_stock_prices --source db
+    python -m scripts.fetch_stock_prices
     python -m scripts.fetch_stock_prices --symbols AAPL MSFT TSLA
 """
 
@@ -12,10 +11,8 @@ import os
 import sys
 import argparse
 import time
-import boto3
 import pandas as pd
 import yfinance as yf
-from io import BytesIO
 from datetime import datetime, timedelta
 from dotenv import load_dotenv
 
@@ -28,27 +25,6 @@ logger = get_logger("fetch_stock_prices", "fetch_stock_prices.log")
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data')
 PRICES_DIR = os.path.join(DATA_DIR, 'prices')
-
-
-def get_symbols_from_s3() -> list:
-    """Load unique ticker symbols from the S3 insider trading dataset."""
-    aws_access_key_id = os.getenv("aws_access_key_id")
-    aws_secret_access_key = os.getenv("aws_secret_access_key")
-    region_name = os.getenv("region_name")
-    bucket_name = os.getenv("bucket_name")
-    file_key = os.getenv("file_key")
-
-    s3 = boto3.client(
-        's3',
-        aws_access_key_id=aws_access_key_id,
-        aws_secret_access_key=aws_secret_access_key,
-        region_name=region_name
-    )
-    obj = s3.get_object(Bucket=bucket_name, Key=file_key)
-    df = pd.read_parquet(BytesIO(obj['Body'].read()), columns=['issuertradingsymbol'])
-    symbols = df['issuertradingsymbol'].dropna().unique().tolist()
-    logger.info(f"Loaded {len(symbols)} unique symbols from S3")
-    return symbols
 
 
 def get_symbols_from_db() -> list:
@@ -176,8 +152,6 @@ def save_prices(prices_df: pd.DataFrame, output_path: str = None):
 
 def main():
     parser = argparse.ArgumentParser(description='Fetch stock prices from Yahoo Finance')
-    parser.add_argument('--source', choices=['s3', 'db'], default='db',
-                        help='Source of ticker symbols (s3 or db)')
     parser.add_argument('--symbols', nargs='+', default=None,
                         help='Specific symbols to fetch (overrides --source)')
     parser.add_argument('--start', type=str, default='2010-01-01',
@@ -193,8 +167,6 @@ def main():
     if args.symbols:
         symbols = args.symbols
         logger.info(f"Using {len(symbols)} symbols from command line")
-    elif args.source == 's3':
-        symbols = get_symbols_from_s3()
     else:
         symbols = get_symbols_from_db()
 

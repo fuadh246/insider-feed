@@ -3,7 +3,7 @@ Build the final ML-ready training dataset by merging:
   1. Insider activity features (from generate_insider_features.py)
   2. Labeled events with stock + market features (from prior pipeline steps)
 
-Also optionally merges with pre-computed insider features from S3 if available.
+Also optionally merges with pre-computed insider features if available.
 
 The output is a single parquet file with:
   - One row per (symbol, event_date)
